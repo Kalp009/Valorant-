@@ -1,159 +1,299 @@
 # Valorant Hub
 
-A full-stack VALORANT fan hub. Browse agents, maps and the arsenal, then create an account to shop a daily-rotating store with a server-side VP wallet, claim daily rewards, save favourite agents and build a collection.
+Valorant Hub is a full-stack fan application for exploring VALORANT agents, maps, weapons and weapon skins. Registered users can use a server-managed VP balance, claim a daily reward, browse a daily store rotation, purchase skins and player cards, save favourite agents and view their collection.
 
-**Live demo:** _add your Vercel URL here_
+![Valorant Hub banner](client/public/assets/brand/agents-lineup.webp)
 
-![Valorant Hub](client/public/assets/brand/agents-lineup.webp)
+> This is an unofficial fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are the property of Riot Games, Inc.
 
 ## Features
 
-**Frontend**
-- **React 19 + Vite**, with every route code-split via `React.lazy`
-- Data fetching with React 19's `use()` and Suspense, a shared promise cache that dedupes requests, and per-section error boundaries with retry
-- **Dark / light mode** that follows the OS preference, persists the user's choice, avoids a flash of the wrong theme, and switches with a circular View Transitions reveal
-- **Animations with Motion:** page transitions, a scroll-linked parallax hero, staggered reveals, shared-layout tab indicators, animated counters, stat bars and toasts, all disabled automatically when the OS asks for reduced motion
-- Valorant-inspired design system built on **Tailwind CSS v4** design tokens: angular clipped corners, skin-tier colours, and ability icons tinted with CSS masks so they adapt to the theme
-- Accessible by default: keyboard-friendly modals (focus trap, Escape to close, focus restore), ARIA tabs, a skip link and labelled controls
-- Fully responsive, with an animated mobile menu
-- **Skin showcases**: every skin has its official in-game videos (upgrade levels, VFX, reload animations, finishers), streamed on demand from Riot's CDN
+- Agent catalogue with role filtering, origins, biographies and interactive ability details.
+- Map catalogue with map details and images.
+- Arsenal browser with weapon categories, stats, wall penetration, skin collections and on-demand skin videos.
+- Daily player-card and weapon-skin store with a UTC refresh time.
+- 5,000 starting VP for new accounts and a server-enforced 500 VP daily reward.
+- Atomic purchases with server-side prices and balance, rotation and inventory checks.
+- Registration and login using bcrypt password hashes and JWT-backed HTTP-only cookies.
+- User profile with VP balance, purchase statistics, owned items and favourite agents.
+- Dark and light themes, responsive navigation, reduced-motion support and accessible dialogs and controls.
 
-**Backend**
-- **Express 5 REST API** with a layered structure: routes → middleware → controllers → models/services
-- **JWT auth in httpOnly cookies** (no tokens in `localStorage`), bcrypt password hashing and case-insensitive unique usernames
-- **Atomic, race-safe purchases.** The balance check, duplicate check, VP deduction and inventory push happen in a single MongoDB update. Prices always come from the server catalog, never from the client.
-- **Deterministic daily store rotation** (seeded PRNG) that every serverless instance agrees on, refreshing at 00:00 UTC
-- 24-hour daily-reward cooldown enforced in the database query
-- Joi validation with field-level error messages, centralised error handling, Helmet security headers, rate-limited auth routes, and CDN cache headers for static content
-- Serverless-friendly MongoDB connection caching, so the same Express app runs locally and as a **Vercel Function**
+## Technology Stack
 
-**Quality**
-- Backend integration tests (Vitest + Supertest + in-memory MongoDB) covering auth, validation, purchases (including concurrent double-buys), rewards and favourites
-- Frontend unit and component tests (Vitest + Testing Library)
-- ESLint, and GitHub Actions CI running lint, tests and the build on every push
-
-## Tech stack
-
-| Layer | Tools |
+| Area | Technology |
 | --- | --- |
-| Client | React 19, React Router, Vite, Tailwind CSS v4, Motion, Lucide icons |
-| Server | Node.js 22+, Express 5, Mongoose, MongoDB, JSON Web Tokens, Joi, Helmet |
-| Testing | Vitest, Supertest, mongodb-memory-server, Testing Library |
-| Deploy | Vercel (static site + serverless function), MongoDB Atlas |
+| Frontend | React 19, React Router 8, Vite 8, Tailwind CSS 4, Motion, Lucide React |
+| Backend | Node.js 22, Express 5, Mongoose 9, MongoDB |
+| Authentication | JSON Web Tokens, bcryptjs, HTTP-only cookies |
+| Validation and security | Joi 18, Helmet, CORS, express-rate-limit |
+| Testing | Vitest, Testing Library, Supertest, mongodb-memory-server |
+| Deployment | Vercel serverless functions and static output |
+| Package management | npm workspaces |
 
-## Project structure
+## How It Works
 
-```
-valorant/
+The repository is an npm workspace containing separate `client` and `server` packages.
+
+- `client/src/main.jsx` is the browser entry point. It mounts React inside `index.html`, configures the router and wraps the application with theme, toast and authentication providers.
+- `client/src/App.jsx` defines the routes and lazily loads each page.
+- `client/src/lib/api.js` sends requests to `/api` and includes cookies for authenticated sessions.
+- `server/src/server.js` is the local API entry point. It loads environment variables, connects to MongoDB and starts Express.
+- `server/src/app.js` creates the Express application and registers JSON parsing, cookies, CORS, Helmet, logging and the API routes.
+- `server/src/routes/index.js` defines the health, content, authentication, store and user routes.
+- `api/index.js` exports the same Express app for Vercel serverless hosting.
+- Static game content comes from server-side JavaScript data modules. Account, VP and inventory data are stored in MongoDB.
+
+The store rotation is generated deterministically for the current UTC day. The API derives the refresh time at midnight UTC, selects four skins and four player cards, and returns the result through `/api/store`.
+
+## Project Structure
+
+```text
+.
 ├── api/
-│   └── index.js            # Vercel serverless entry, which wraps the Express app
-├── client/                 # React SPA
-│   ├── public/assets/      # Optimised WebP images (agents, abilities, maps, weapons, skins, cards)
+│   └── index.js                 # Vercel serverless Express entry
+├── client/
+│   ├── public/
+│   │   ├── assets/              # Agent, map, weapon, skin and card images
+│   │   └── cursors/             # Custom cursor SVG files
 │   └── src/
-│       ├── components/     # layout/ (navbar, footer…), ui/ (button, modal…), shared widgets
-│       ├── context/        # Auth, Theme and Toast providers
-│       ├── hooks/          # useResource, useCountdown, useDocumentTitle
-│       ├── lib/            # API client and form validation
-│       └── pages/          # One file per route, lazy-loaded
-├── server/                 # Express REST API
+│       ├── components/          # Layout, UI and shared feature components
+│       ├── context/             # Authentication, theme and toast providers
+│       ├── hooks/               # API resource, countdown and title hooks
+│       ├── lib/                 # API client and validation helpers
+│       ├── pages/               # Route-level React components
+│       ├── App.jsx              # Route definitions
+│       ├── main.jsx             # Browser entry point
+│       └── index.css            # Tailwind and custom application styles
+├── server/
 │   ├── src/
-│   │   ├── config/         # env + MongoDB connection
-│   │   ├── controllers/    # Request handlers
-│   │   ├── data/           # Game content (agents, maps, weapons, player cards)
-│   │   ├── middleware/     # auth, validation, error handling
-│   │   ├── models/         # Mongoose models
-│   │   ├── routes/         # Route table
-│   │   ├── services/       # Store catalog and daily rotation
-│   │   ├── app.js          # Express app (shared by local server and Vercel)
-│   │   └── server.js       # Local entry point
-│   └── tests/
-├── vercel.json
-└── package.json            # npm workspaces + root scripts
+│   │   ├── config/              # Environment and MongoDB configuration
+│   │   ├── controllers/         # Request handlers
+│   │   ├── data/                # Static game catalog data
+│   │   ├── middleware/          # Authentication, validation and errors
+│   │   ├── models/              # Mongoose user model
+│   │   ├── routes/              # Express route definitions
+│   │   ├── services/            # Daily store catalog logic
+│   │   ├── app.js               # Express app factory
+│   │   └── server.js            # Local server entry point
+│   └── tests/                   # API integration tests
+├── scripts/
+│   └── sync-skin-media.mjs      # Refreshes skin video URLs
+├── .github/workflows/ci.yml     # CI lint, test and build workflow
+├── vercel.json                  # Vercel build and routing configuration
+└── package.json                 # Workspaces and root commands
 ```
 
-## API
+## Prerequisites
 
-All routes are prefixed with `/api`. 🔒 means a session cookie is required.
+- Node.js 22 or newer
+- npm
+- MongoDB, either:
+  - A local MongoDB server; or
+  - A MongoDB Atlas connection string
 
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/health` | API and database status |
-| GET | `/agents`, `/agents/:id` | Agents with roles and abilities |
-| GET | `/maps`, `/maps/:id` | Maps |
-| GET | `/weapons`, `/weapons/:id` | Weapons, stats and skins |
-| POST | `/auth/register` | Create an account (starts with 5,000 VP) |
-| POST | `/auth/login` | Sign in |
-| POST | `/auth/logout` | Sign out |
-| GET | `/auth/me` | Session probe: the current user, or `null` for guests |
-| GET | `/store` | Today's offers and the refresh time |
-| POST | `/store/purchases` 🔒 | Buy an item: `{ "itemId": "vandal-champions" }` |
-| GET | `/users/me/collection` 🔒 | Owned items with purchase details |
-| POST | `/users/me/daily-reward` 🔒 | Claim 500 VP (once every 24 h) |
-| PUT / DELETE | `/users/me/favorites/:agentId` 🔒 | Add or remove a favourite agent |
+The Node.js version is declared in `.nvmrc` and the root `package.json`.
 
-Errors return a consistent shape: `{ "message": "...", "code": "VALIDATION_ERROR", "details": { "field": "..." } }`.
+## Local Installation
 
-## Local setup
-
-**Prerequisites:** Node.js 22+ and MongoDB Community Server running locally (or a MongoDB Atlas connection string).
-
-On Windows, MongoDB can be installed as an auto-starting service with:
-```powershell
-winget install MongoDB.Server
-```
-
-Then run:
+### 1. Clone the repository
 
 ```bash
-# 1. Install everything (client + server workspaces)
+git clone <repository-url>
+cd <repository-directory>
+```
+
+If the project was provided as a folder containing this `README.md`, open that project folder instead of cloning.
+
+### 2. Install dependencies
+
+```bash
 npm install
+```
 
-# 2. Configure the API
+This installs dependencies for both npm workspaces.
+
+### 3. Configure the server
+
+Copy the server example environment file:
+
+```bash
 cp server/.env.example server/.env
-#    then set JWT_SECRET (and MONGODB_URI if you aren't using the local default)
+```
 
-# 3. Start the API (http://localhost:5000) and the client (http://localhost:5173) together
+On Windows PowerShell, use:
+
+```powershell
+Copy-Item server/.env.example server/.env
+```
+
+Configure `server/.env`:
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/valorant-hub
+JWT_SECRET=replace-with-a-long-random-string
+JWT_EXPIRES_IN=7d
+PORT=5000
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+Environment variables:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGODB_URI` | No; default is used | MongoDB connection string |
+| `JWT_SECRET` | Yes in production | Signs and verifies JWT session tokens |
+| `JWT_EXPIRES_IN` | No; defaults to `7d` | Session lifetime |
+| `PORT` | No; defaults to `5000` | Local API port |
+| `CLIENT_ORIGIN` | Only for a separate client origin | Comma-separated allowed CORS origins |
+
+Generate a local JWT secret with Node.js:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Use a secret generated for your own environment. Never commit `.env` or real credentials.
+
+The server also provides a development-only fallback JWT secret, but it must not be used in production.
+
+### 4. Configure the client, if needed
+
+The default setup uses Vite's `/api` proxy. No client environment file is required for local development.
+
+The optional `client/.env.example` variables are:
+
+```dotenv
+# Leave unset when the API is served from the same origin.
+VITE_API_URL=
+
+# Vite proxy target for /api requests.
+API_PROXY_TARGET=http://localhost:5000
+```
+
+If `VITE_API_URL` is set, it is added before `/api`. For example, use `VITE_API_URL=https://api.example.com` only when the API is hosted on another origin.
+
+### 5. Start the application
+
+```bash
 npm run dev
 ```
 
-| Script | What it does |
+This starts the API and Vite client together:
+
+- Client: `http://localhost:5173`
+- API: `http://localhost:5000/api`
+- Health check: `http://localhost:5000/api/health`
+
+MongoDB is required for authentication and account features. Static game content routes can still respond if the database is unavailable.
+
+## Available Commands
+
+Run commands from the repository root:
+
+| Command | Description |
 | --- | --- |
-| `npm run dev` | Start API and client with hot reload |
-| `npm test` | Run server and client test suites |
-| `npm run lint` | Lint the client |
-| `npm run build` | Production build of the client into `client/dist` |
-| `npm start` | Start the API without watch mode |
-| `npm run sync:media` | Refresh the in-game skin showcase video links (run after a game patch if videos stop loading) |
+| `npm run dev` | Start the API and client in development mode |
+| `npm run build` | Build the React application into `client/dist` |
+| `npm start` | Start the API in normal Node.js mode |
+| `npm test` | Run client and server test workspaces |
+| `npm run lint` | Run configured client lint checks |
+| `npm run sync:media` | Refresh skin showcase video URLs from valorant-api.com |
 
-## Deploying to Vercel
+## API Overview
 
-The client is deployed as a static site and the API as a single serverless function (`api/index.js`). `vercel.json` routes `/api/*` to the function and everything else to the SPA.
+All API routes are prefixed with `/api`. Protected routes require the `vh_session` HTTP-only cookie or, as supported by the authentication middleware, a bearer token.
 
-1. **Create a free MongoDB Atlas cluster** at <https://www.mongodb.com/cloud/atlas>
-   - Create a database user.
-   - Under *Network Access*, allow `0.0.0.0/0`, because Vercel functions don't have fixed IPs.
-   - Copy the connection string and add a database name, e.g. `mongodb+srv://user:pass@cluster.mongodb.net/valorant-hub`.
-2. **Import the repository** in Vercel (New Project → Import Git Repository). Leave the root directory as the repo root; the build settings come from `vercel.json`.
-3. **Add environment variables** (Project → Settings → Environment Variables):
-   - `MONGODB_URI`: your Atlas connection string
-   - `JWT_SECRET`: a long random string (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
-4. **Deploy.** Then check `https://<your-app>.vercel.app/api/health`, which should return `"database": "connected"`.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | API and MongoDB status |
+| `GET` | `/agents` | Roles and agents |
+| `GET` | `/agents/:id` | One agent |
+| `GET` | `/maps` | Map catalogue |
+| `GET` | `/maps/:id` | One map |
+| `GET` | `/weapons` | Weapon categories and arsenal data |
+| `GET` | `/weapons/:id` | One weapon |
+| `POST` | `/auth/register` | Create an account |
+| `POST` | `/auth/login` | Sign in |
+| `POST` | `/auth/logout` | Sign out |
+| `GET` | `/auth/me` | Return the current user or `null` |
+| `GET` | `/store` | Current UTC-daily rotation |
+| `POST` | `/store/purchases` | Purchase a rotating item |
+| `GET` | `/users/me/collection` | Inventory and total VP spent |
+| `POST` | `/users/me/daily-reward` | Claim the 500 VP reward |
+| `PUT` | `/users/me/favorites/:agentId` | Add an agent to favourites |
+| `DELETE` | `/users/me/favorites/:agentId` | Remove an agent from favourites |
 
-Or deploy from the CLI:
+API errors use a JSON shape similar to:
+
+```json
+{
+  "message": "Field-level or human-readable error",
+  "code": "VALIDATION_ERROR",
+  "details": {}
+}
+```
+
+## Screenshots
+
+Screenshots are not included in the repository. Suggested captures for documentation are:
+
+1. The landing page and navigation.
+2. Agent filtering and ability details.
+3. The arsenal and weapon detail modal.
+4. The UTC-daily store and wallet.
+5. The account profile, favourites and collection.
+
+## Deployment
+
+The included `vercel.json` configures the React build and rewrites:
+
+- `/api/*` to `api/index.js`
+- All other routes to `client/dist/index.html`
+
+For Vercel deployment:
+
+1. Import the repository into Vercel.
+2. Set `MONGODB_URI` to the production MongoDB connection string.
+3. Set `JWT_SECRET` to a unique long random secret.
+4. Set `JWT_EXPIRES_IN` if a value other than `7d` is desired.
+5. Set `CLIENT_ORIGIN` only if the frontend and API use separate origins.
+6. Deploy and check `/api/health`.
+
+The production Vercel configuration requires `JWT_SECRET` to be set; `NODE_ENV=production` triggers this validation in `server/src/config/env.js`.
+
+## Testing and Quality
+
+The repository includes:
+
+- Server integration tests for authentication, content routes, store purchases and rewards.
+- Frontend component and utility tests.
+- ESLint configuration for the React workspace.
+- GitHub Actions CI for linting, tests and a production build.
+
+Run all local checks with:
 
 ```bash
-npm i -g vercel
-vercel login
-vercel link
-vercel env add MONGODB_URI
-vercel env add JWT_SECRET
-vercel --prod
+npm run lint
+npm test
+npm run build
 ```
+
+## Contributing
+
+Contributions are welcome. For a focused change:
+
+1. Fork the repository and create a descriptive branch.
+2. Keep changes limited to the relevant client or server area.
+3. Add or update tests for behaviour that is being changed.
+4. Run lint, tests and the production build before opening a pull request.
+5. Describe the problem, implementation and verification steps in the pull request.
+
+Do not commit credentials, local `.env` files or unrelated generated assets.
+
+## License
+
+No license file or license declaration was found in the project. A license should be added before third-party reuse or redistribution is permitted.
 
 ## Disclaimer
 
-Valorant Hub is a fan project for learning and portfolio purposes. It isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Game assets belong to Riot Games; renders were sourced via the community [valorant-api.com](https://valorant-api.com) and are stored locally as optimised WebP. Weapon and skin renders (512px at source) were upscaled 4× with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
-
-## Author
-
-**Dhrumil Sheth**
+Valorant Hub is an unofficial educational fan project. It is not endorsed by or affiliated with Riot Games. VALORANT and associated names and assets belong to Riot Games, Inc.
