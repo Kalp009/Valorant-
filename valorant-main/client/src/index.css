@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-brand: #ff4655;
+  --color-brand-dark: #d93a48;
+  --color-ink: #0f1923;
+  --color-cream: #ece8e1;
+
+  /* In-game skin tier colours */
+  --color-tier-select: #5a9fe2;
+  --color-tier-deluxe: #12a594;
+  --color-tier-premium: #d1548d;
+  --color-tier-exclusive: #f5955b;
+  --color-tier-ultra: #f2c94c;
+
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-scan: scan 2.4s ease-in-out infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  @keyframes scan {
+    0%, 100% { transform: translateY(-30%); opacity: 0; }
+    50% { transform: translateY(30%); opacity: 1; }
+  }
+}
+
+/* Semantic colours that flip with the theme. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1923;
+  --surface: #15212c;
+  --surface-2: #1d2b38;
+  --fg: #ece8e1;
+  --muted: #94a0ab;
+  --line: rgb(236 232 225 / 0.1);
+  --line-strong: rgb(236 232 225 / 0.28);
+  --grid-line: rgb(236 232 225 / 0.035);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ece8e1;
+  --surface: #f7f5f1;
+  --surface-2: #e1dcd3;
+  --fg: #0f1923;
+  --muted: #56626d;
+  --line: rgb(15 25 35 / 0.12);
+  --line-strong: rgb(15 25 35 / 0.3);
+  --grid-line: rgb(15 25 35 / 0.05);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    min-height: 100dvh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: white;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Valorant-style system cursors (mouse/trackpad only): arrow by default, crosshair on
+     anything clickable. Native cursors never lag behind the pointer like a JS follower. */
+  @media (pointer: fine) {
+    html {
+      cursor: url("/cursors/arrow.svg") 4 3, auto;
+    }
+
+    a[href],
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    label:has(input[type="radio"], input[type="checkbox"]),
+    select,
+    summary {
+      cursor: url("/cursors/crosshair.svg") 16 16, pointer;
+    }
+
+    input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"]),
+    textarea,
+    [contenteditable="true"] {
+      cursor: text;
+    }
+
+    :disabled,
+    [aria-disabled="true"] {
+      cursor: not-allowed;
+    }
+  }
+
+  img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+}
+
+/* Valorant's signature cut corner. */
+@utility clip-corner {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+@utility clip-corner-sm {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+@utility clip-corner-lg {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@utility text-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--line-strong);
+}
+
+/* Tint a white-on-transparent image with currentColor, so icons follow the theme. */
+@utility mask-icon {
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---- Crosshair cursor (see components/layout/Crosshair.jsx) ------------------------ */
+@property --gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 4px;
+}
+
+html.has-crosshair,
+html.has-crosshair * {
+  cursor: none !important;
+}
+
+html.has-crosshair :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) {
+  cursor: text !important;
+}
+
+.vh-crosshair {
+  --gap: 4px;
+  --len: 7px;
+  --thick: 2px;
+  --outline: rgb(15 25 35 / 0.9);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    --gap 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    opacity 0.15s ease;
+}
+
+.vh-crosshair[data-visible="true"] {
+  opacity: 1;
+}
+.vh-crosshair[data-state="text"] {
+  opacity: 0;
+}
+.vh-crosshair[data-state="target"] {
+  --gap: 9px;
+}
+.vh-crosshair[data-pressed="true"] {
+  --gap: 1px;
+}
+
+.vh-crosshair__line,
+.vh-crosshair__dot {
+  position: absolute;
+  background: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--outline);
+}
+
+.vh-crosshair__line--top,
+.vh-crosshair__line--bottom {
+  left: calc(var(--thick) / -2);
+  width: var(--thick);
+  height: var(--len);
+}
+.vh-crosshair__line--top {
+  top: calc(-1 * (var(--gap) + var(--len)));
+}
+.vh-crosshair__line--bottom {
+  top: var(--gap);
+}
+
+.vh-crosshair__line--left,
+.vh-crosshair__line--right {
+  top: calc(var(--thick) / -2);
+  height: var(--thick);
+  width: var(--len);
+}
+.vh-crosshair__line--left {
+  left: calc(-1 * (var(--gap) + var(--len)));
+}
+.vh-crosshair__line--right {
+  left: var(--gap);
+}
+
+.vh-crosshair__dot {
+  top: -1px;
+  left: -1px;
+  width: 2px;
+  height: 2px;
+}
+
+/* Lock-on ring with corner brackets, shown over clickable elements. */
+.vh-crosshair__ring {
+  position: absolute;
+  top: -17px;
+  left: -17px;
+  width: 34px;
+  height: 34px;
+  --c: var(--color-brand);
+  background:
+    linear-gradient(var(--c) 0 0) top left / 9px 2px,
+    linear-gradient(var(--c) 0 0) top left / 2px 9px,
+    linear-gradient(var(--c) 0 0) top right / 9px 2px,
+    linear-gradient(var(--c) 0 0) top right / 2px 9px,
+    linear-gradient(var(--c) 0 0) bottom left / 9px 2px,
+    linear-gradient(var(--c) 0 0) bottom left / 2px 9px,
+    linear-gradient(var(--c) 0 0) bottom right / 9px 2px,
+    linear-gradient(var(--c) 0 0) bottom right / 2px 9px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px rgb(15 25 35 / 0.9));
+  opacity: 0;
+  transform: scale(1.6) rotate(-45deg);
+  transition:
+    opacity 0.18s ease,
+    transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.vh-crosshair[data-state="target"] .vh-crosshair__ring {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.vh-crosshair[data-pressed="true"] .vh-crosshair__ring {
+  transform: scale(0.8);
+}
+
+/* Hit marker: a white ✕ that bursts outward and fades where the user clicked. */
+.vh-hitmarker {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  rotate: 45deg;
+  animation: vh-hit 0.38s ease-out forwards;
+}
+.vh-hitmarker i {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(15 25 35 / 0.8);
+}
+.vh-hitmarker i:nth-child(1) { left: -1px; top: -16px; width: 2px; height: 8px; }
+.vh-hitmarker i:nth-child(2) { left: -1px; top: 8px; width: 2px; height: 8px; }
+.vh-hitmarker i:nth-child(3) { top: -1px; left: -16px; height: 2px; width: 8px; }
+.vh-hitmarker i:nth-child(4) { top: -1px; left: 8px; height: 2px; width: 8px; }
+
+@keyframes vh-hit {
+  from { scale: 0.6; opacity: 1; }
+  to { scale: 1.5; opacity: 0; }
+}
+
+/* Theme toggle: circular reveal via the View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
